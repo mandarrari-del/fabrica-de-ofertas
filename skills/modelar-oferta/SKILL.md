@@ -45,11 +45,12 @@ Escolha o formato pelo funil que funciona no original:
 
 Sempre com seções coloridas (nunca bloco só de texto), CTA a cada 2–3 dobras, FAQ, garantia, rodapé com termos, privacidade e contato.
 
-## 6. Checkout pela Naut
+## 6. Colocar na Naut
 
-1. A pessoa cria a conta em https://navenaut.com e, no painel, **Produtos → Novo produto → uma oferta por plano** (a API não cria produto).
-2. Botões apontam para `https://pay.navenaut.com/<PRODUTO>?offer=<OFERTA>`, repassando as UTMs da URL.
-3. Checkout dentro da página só se pedirem: documentação em https://navenaut.com/api/public/v1/llm.txt; chave secreta só no servidor.
+Ofereça: "Quer que eu coloque essa oferta na sua Naut pela API?". Com o sim, siga `fabrica-de-ofertas/referencias/naut-via-api.md` (documentação oficial em `fabrica-de-ofertas/referencias/naut-api-oficial.md`) e use `fabrica-de-ofertas/scripts/naut.mjs`:
+1. A pessoa cria a conta em https://navenaut.com, o produto e uma oferta por plano/bump/upsell no painel (a API não cria produto) e cola as chaves no `.env`.
+2. Você lista os ids (`produtos`), ajusta preço, formas de pagamento, parcelas e descrições de cada oferta (`ajustar-oferta`) e cria o webhook (`webhook`).
+3. Liga os botões ao link de checkout repassando as UTMs.
 4. Compra de teste no Pix antes de anunciar.
 
 ## 7. Criativos

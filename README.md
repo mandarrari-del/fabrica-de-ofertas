@@ -18,7 +18,7 @@ oferta ──► página ──► checkout Naut ──► criativos ──► t
 | Oferta | `funil-quiz-saude` | pesquisa de nichos de saúde com nota e fontes |
 | Página | `funil-quiz-saude` | funil de quiz com 28–35 telas, página de vendas, 3 planos e VSL |
 | Página | `site-scroll-apple` | site estilo Apple, com o vídeo andando conforme a rolagem |
-| Checkout | todas | planos ligados ao checkout da Naut, UTMs repassadas, Pixel no clique |
+| Checkout | `fabrica-de-ofertas` | **coloca a oferta na sua Naut pela API**: acha os ids, acerta preço, Pix/cartão/boleto, parcelas e descrições, cria o webhook e liga os botões. A documentação oficial da API vem junto ([naut-api-oficial.md](skills/fabrica-de-ofertas/referencias/naut-api-oficial.md)) |
 | Traqueamento | `dash-traqueamento` | Pixel sem duplicar, webhook da Naut, API de Conversões e painel gasto x venda por anúncio |
 | Tudo | `fabrica-de-ofertas` | o maestro: conversa, ordem das etapas, checklist e instalação do que faltar |
 

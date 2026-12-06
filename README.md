@@ -2,7 +2,7 @@
 
 O conjunto de skills que eu uso para criar as ofertas e os sites dos meus produtos: da oferta (ou de uma oferta que já está rodando) até a página no ar, o **checkout da [Naut](https://navenaut.com)** funcionando, os criativos e o traqueamento. Tudo em português.
 
-![Prévia de um site feito com a skill site-scroll-apple](docs/previa-computador.jpg)
+Exemplo real de site com vídeo andando na rolagem: **[visioo.space](https://visioo.space)**.
 
 ## Como funciona
 
@@ -53,4 +53,4 @@ Depois abra uma **conversa nova** e digite `/fabrica-de-ofertas`.
 
 ## Licença
 
-MIT para as skills deste repositório. As skills de terceiros seguem a licença de cada autor. As marcas e os exemplos (Visioo e Naut) servem só para demonstração.
+MIT para as skills deste repositório. As skills de terceiros seguem a licença de cada autor. A marca Visioo no exemplo do `site-scroll-apple` serve só para demonstração.

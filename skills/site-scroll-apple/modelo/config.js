@@ -57,11 +57,10 @@ window.SITE = {
     /* 3 · FIXA: celular parado, o vídeo anda e o texto troca ao lado */
     {
       tipo: "fixa",
-      midia: "midia/naut", quadros: 110, formato: "webp",
+      midia: "midia/abertura", quadros: 120, formato: "webp",
       ajuste: "fone", altura: 480,
       passos: [
-        { rotulo: "Telas em 3D", titulo: "As telas do seu produto, *em movimento.*", texto: "Mande os prints do seu sistema. A Visioo transforma em um vídeo de apresentação." },
-        { rotulo: "Exemplo real", titulo: "Feito para a *Naut.*", texto: "Checkout, Pix, área de membros e painel de vendas da Naut, contados em 15 segundos." },
+        { rotulo: "Do roteiro ao vídeo", titulo: "Você manda o assunto, *a Visioo faz o resto.*", texto: "Roteiro, narração, animação e legenda, prontos para postar." },
         { rotulo: "Sua marca", titulo: "Com as *suas cores*, a sua logo e a sua voz.", texto: "O kit da marca fica salvo. Cada vídeo novo já nasce com a sua cara." }
       ]
     },
@@ -105,7 +104,7 @@ window.SITE = {
           checkout: "https://visioo.space/checkout?plano=agencia", botao: "Assinar Agência" }
       ],
       garantia: { titulo: "7 dias de garantia", texto: "Você tem 7 dias para desistir da compra, como garante o Código de Defesa do Consumidor." },
-      pagamento: "Pagamento seguro pela *Naut*: Pix na hora ou cartão."
+      pagamento: "Pagamento seguro: *Pix* na hora ou cartão."
     },
 
     /* 7 · PERGUNTAS */

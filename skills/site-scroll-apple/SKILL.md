@@ -51,7 +51,7 @@ Para cada cena com vídeo rolando:
 ## Etapa 3 · Montar o site
 
 1. Copie `modelo/` inteiro para a pasta do projeto do usuário (nunca edite o modelo da skill).
-2. Apague `midia/abertura`, `midia/naut` e `video/` do exemplo e use as do usuário.
+2. Apague `midia/abertura` e `video/` do exemplo e use as do usuário.
 3. Reescreva **só o `config.js`**: marca, menu, `secoes` (na ordem do roteiro aprovado), planos com os links da Naut, perguntas, rodapé. `motor.js` e `estilo.css` não precisam de mudança; se a marca pedir, ajuste cores/fonte pelo `config.js` e a fonte no `index.html`.
 4. No `index.html`: título, descrição, imagem de compartilhamento (og:image) e o `preload` do primeiro quadro da cena de abertura.
 5. Abra para o usuário com `open index.html` (funciona sem servidor).

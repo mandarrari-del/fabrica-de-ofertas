@@ -1,0 +1,15 @@
+# Uma CENA por parágrafo (separe com linha em branco).
+# Linhas que começam com # são ignoradas.
+# [img: arquivo.jpg]   imagem de fundo da cena (fica em imagens/). Sem img = fundo de cor.
+# [destaque: palavra]  palavra que acende na cor de destaque. Pode repetir a linha.
+
+[img: cena1.jpg]
+[destaque: joelho]
+Se o seu joelho dói quando você levanta da cadeira, presta atenção nos próximos dois minutos.
+
+[img: cena2.jpg]
+[destaque: idade]
+Quase todo mundo acha que é a idade. Mas na maioria das vezes não é.
+
+[destaque: plano]
+Clique no botão abaixo e tenha acesso ao seu plano.

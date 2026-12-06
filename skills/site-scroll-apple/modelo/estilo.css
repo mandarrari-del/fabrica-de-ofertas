@@ -1,0 +1,150 @@
+/* Visual do site. As cores e a fonte vêm do config.js (marca); aqui fica o layout. */
+:root{
+  --fundo:#fbfaf8; --texto:#111114; --suave:#6e6e73; --linha:rgba(0,0,0,.09); --cartao:#ffffff;
+  --destaque:#0071e3; --botao:#111114; --botao-texto:#ffffff;
+  --fonte:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;
+  --curva:cubic-bezier(.2,.8,.2,1);
+}
+.escuro{--fundo:#000; --texto:#f5f5f7; --suave:#a1a1a6; --linha:rgba(255,255,255,.12); --cartao:#151517; --botao:#f5f5f7; --botao-texto:#000}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--fundo);color:var(--texto);font-family:var(--fonte);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-weight:600;letter-spacing:-.035em;line-height:1.04;text-wrap:balance}
+p{text-wrap:pretty}
+.dest{font-style:normal;background:var(--destaque);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rotulo{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--suave);margin-bottom:14px}
+a{color:inherit}
+
+/* botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 28px;border-radius:999px;background:var(--botao);color:var(--botao-texto);
+  font-weight:600;font-size:16px;text-decoration:none;transition:transform .2s var(--curva),box-shadow .2s;white-space:nowrap}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 34px -12px rgba(0,0,0,.35)}
+.btn.fantasma{background:transparent;color:var(--texto);border:1px solid var(--linha)}
+.btn.contorno{background:transparent;color:var(--texto);border:1.5px solid var(--texto)}
+.btn.pequeno{height:38px;padding:0 18px;font-size:14px}
+.botoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.pos-centro .botoes,.final .botoes{justify-content:center}
+
+/* menu */
+.menu{position:fixed;top:0;left:0;right:0;z-index:50;height:60px;display:flex;align-items:center;gap:28px;padding:0 max(24px,calc(50vw - 600px));transition:background .3s,backdrop-filter .3s}
+.menu.vidro{background:color-mix(in srgb,var(--fundo) 78%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--linha)}
+.menu .logo{font-weight:700;font-size:19px;text-decoration:none;letter-spacing:-.02em}
+.menu .logo img{height:26px;display:block}
+.menu nav{display:flex;gap:24px;margin-left:auto}
+.menu nav a{font-size:14px;text-decoration:none;color:var(--suave)}
+.menu nav a:hover{color:var(--texto)}
+
+/* cenas presas na tela (o efeito Apple) */
+.cena{position:relative;height:var(--alt)}
+.gruda{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.palco{position:absolute;inset:0;display:grid;place-items:center}
+canvas.tela-cheia{position:absolute;inset:0;width:100%;height:100%}
+.fone{position:relative;height:min(80vh,820px);aspect-ratio:9/16;border-radius:clamp(28px,4.4vh,48px);overflow:hidden;background:#000;
+  box-shadow:0 0 0 clamp(6px,1vh,11px) #1d1d1f,0 0 0 calc(clamp(6px,1vh,11px) + 1px) rgba(255,255,255,.08),0 50px 120px -30px rgba(0,0,0,.45);will-change:transform}
+.fone canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* textos sobre a cena */
+.sobre{position:absolute;z-index:2;max-width:520px;will-change:opacity,transform}
+.sobre h2{font-size:clamp(40px,6vw,88px)}
+.sobre p{font-size:clamp(17px,1.5vw,21px);line-height:1.5;color:var(--suave);margin-top:18px}
+.pos-centro{left:50%;top:14vh;translate:-50% 0;text-align:center;max-width:980px;width:90%}
+.pos-topo{left:50%;top:10vh;translate:-50% 0;text-align:center;max-width:900px;width:90%}
+.pos-baixo{left:50%;bottom:8vh;translate:-50% 0;text-align:center;max-width:820px;width:90%}
+.pos-esquerda{left:max(24px,calc(50vw - 620px));top:50%;translate:0 -50%}
+.pos-direita{right:max(24px,calc(50vw - 620px));top:50%;translate:0 -50%}
+.com-fone .sobre h2{font-size:clamp(36px,4.2vw,64px)}
+.com-fone .pos-esquerda,.com-fone .pos-direita{width:min(460px,calc(50vw - 40vh*.5625 - max(24px,50vw - 620px) - 48px))}
+.tela-cheia~.sobre,.heroi:not(.com-fone) .sobre{color:#fff;text-shadow:0 2px 30px rgba(0,0,0,.35)}
+.heroi:not(.com-fone) .sobre p{color:rgba(255,255,255,.85)}
+.rolar{position:absolute;left:50%;bottom:22px;translate:-50% 0;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--suave)}
+.rolar::after{content:"";display:block;width:1px;height:28px;margin:8px auto 0;background:currentColor;animation:desce 1.8s infinite}
+@keyframes desce{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* fixa com passos ao lado (celular parado, texto trocando) */
+.com-passos .palco{right:auto;width:50%}
+.passos{position:absolute;left:50%;right:max(24px,calc(50vw - 620px));top:50%;translate:0 -50%;height:60vh}
+.passo{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateY(30px);transition:opacity .5s var(--curva),transform .6s var(--curva)}
+.passo.on{opacity:1;transform:none}
+.passo h3{font-size:clamp(34px,4vw,60px)}
+.passo p{font-size:clamp(17px,1.4vw,20px);line-height:1.55;color:var(--suave);margin-top:18px;max-width:520px}
+
+/* frase que acende palavra por palavra */
+.frase .gruda{display:grid;place-items:center;padding:0 max(24px,calc(50vw - 560px))}
+.frase p{font-size:clamp(34px,5.2vw,76px);font-weight:600;letter-spacing:-.035em;line-height:1.12;text-wrap:balance}
+.pal{opacity:.14;transition:opacity .35s}
+.pal.on{opacity:1}
+
+/* galeria que anda de lado */
+.galeria .gruda{display:flex;flex-direction:column;justify-content:center;gap:5vh}
+.galeria .cab{padding:0 max(24px,calc(50vw - 600px))}
+.galeria h2,.bloco h2{font-size:clamp(36px,5vw,72px)}
+.trilho{display:flex;gap:22px;padding:0 max(24px,calc(50vw - 600px));will-change:transform;width:max-content}
+.card{width:clamp(220px,22vw,300px);flex:none}
+.card video,.card img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:26px;background:var(--cartao);box-shadow:0 30px 60px -30px rgba(0,0,0,.35)}
+.card figcaption{margin-top:14px}
+.card b{display:block;font-size:17px;font-weight:600}
+.card span{display:block;font-size:14px;color:var(--suave);margin-top:4px;line-height:1.45}
+
+/* blocos comuns */
+.bloco{padding:clamp(90px,14vh,160px) max(24px,calc(50vw - 600px))}
+.bloco .cab{text-align:center;max-width:820px;margin:0 auto 56px}
+.bloco .cab p{font-size:clamp(17px,1.5vw,21px);color:var(--suave);margin-top:16px;line-height:1.5}
+.rev{opacity:0;transform:translateY(28px);transition:opacity .8s var(--curva),transform .8s var(--curva)}
+.rev.on{opacity:1;transform:none}
+.reduz .rev{opacity:1;transform:none}
+
+.numeros .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:40px;text-align:center}
+.num b{font-size:clamp(56px,7vw,104px);font-weight:600;letter-spacing:-.05em;font-variant-numeric:tabular-nums;background:var(--destaque);-webkit-background-clip:text;background-clip:text;color:transparent}
+.num i{font-style:normal;font-size:clamp(24px,2.6vw,36px);font-weight:600;margin-left:4px}
+.num span{display:block;color:var(--suave);margin-top:8px;font-size:16px}
+
+.planos .lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-items:stretch}
+.plano{position:relative;display:flex;flex-direction:column;padding:34px;border-radius:28px;background:var(--cartao);border:1px solid var(--linha)}
+.plano.top{box-shadow:0 40px 90px -40px rgba(0,0,0,.35);border:2px solid var(--texto)}
+.fita{position:absolute;top:-13px;left:34px;padding:5px 12px;border-radius:999px;background:var(--botao);color:var(--botao-texto);font-size:12px;font-weight:600;letter-spacing:.04em}
+.plano h3{font-size:24px}
+.plano .desc{color:var(--suave);margin-top:6px;font-size:15px}
+.preco{display:flex;align-items:baseline;gap:8px;margin-top:24px;flex-wrap:wrap}
+.preco s{color:var(--suave);font-size:16px}
+.preco b{font-size:52px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.preco span{color:var(--suave)}
+.plano ul{list-style:none;margin:22px 0 28px;flex:1}
+.plano li{padding:10px 0;border-top:1px solid var(--linha);font-size:15px}
+.plano .btn{width:100%}
+.garantia{display:flex;gap:24px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center;margin:44px auto 0;max-width:760px;padding:26px 30px;border-radius:24px;border:1px solid var(--linha)}
+.garantia b{font-size:20px}
+.garantia p{color:var(--suave);font-size:15px;line-height:1.5}
+.pagamento{text-align:center;color:var(--suave);font-size:14px;margin-top:22px}
+
+.perguntas{max-width:860px;margin:0 auto}
+details{border-bottom:1px solid var(--linha);padding:22px 0}
+summary{cursor:pointer;font-size:19px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:20px}
+summary::after{content:"+";font-weight:400;font-size:24px;line-height:1;transition:transform .3s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{color:var(--suave);margin-top:12px;line-height:1.6}
+
+.final{text-align:center}
+.final h2{max-width:900px;margin:0 auto}
+.final p{color:var(--suave);font-size:19px;margin-top:16px}
+.rodape{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:40px max(24px,calc(50vw - 600px));border-top:1px solid var(--linha);font-size:13px;color:var(--suave)}
+.rodape nav{display:flex;gap:20px}
+
+/* celular */
+@media (max-width:767px){
+  .menu nav{display:none}
+  .menu .btn{margin-left:auto}
+  .fone{height:62vh;height:62svh}
+  .com-fone .palco{place-items:start center;padding-top:9vh}
+  .com-fone .sobre,.pos-esquerda,.pos-direita{left:0;right:0;top:auto;bottom:0;translate:none;max-width:none;width:auto;text-align:center;
+    padding:60px 22px 34px;background:linear-gradient(to top,var(--fundo) 62%,transparent)}
+  .com-fone .sobre h2{font-size:34px}
+  .com-fone .sobre p{font-size:16px;margin-top:10px}
+  .com-fone .botoes{justify-content:center;margin-top:18px}
+  .heroi.com-fone .rolar{display:none}
+  .com-passos .palco{width:auto;right:0}
+  .passos{left:0;right:0;top:auto;bottom:0;translate:none;height:34vh;background:linear-gradient(to top,var(--fundo) 78%,transparent)}
+  .passo{padding:0 22px;text-align:center;justify-content:flex-end;padding-bottom:28px}
+  .passo h3{font-size:30px}.passo p{font-size:16px;margin:10px auto 0}
+  .plano{padding:28px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rolar::after{animation:none}}

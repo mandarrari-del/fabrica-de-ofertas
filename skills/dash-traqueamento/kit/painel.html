@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de traqueamento</title>
+<style>
+  :root { --fundo:#0b0d12; --cartao:#141823; --linha:#232a3a; --texto:#e8ecf4; --apagado:#8b94a8; --verde:#22c55e; --vermelho:#ef4444; --azul:#3b82f6; --amarelo:#f5b301; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--fundo); color:var(--texto); }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:18px 24px; border-bottom:1px solid var(--linha); background:linear-gradient(90deg,#101624,#0b0d12); }
+  h1 { font-size:18px; margin:0; } h1 span { color:var(--azul); }
+  main { padding:20px 24px 40px; max-width:1400px; margin:auto; }
+  .grupo { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  button, input { font:inherit; color:var(--texto); background:var(--cartao); border:1px solid var(--linha); border-radius:8px; padding:7px 12px; }
+  button { cursor:pointer; } button.ativo { background:var(--azul); border-color:var(--azul); color:#fff; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
+  .kpi { background:var(--cartao); border:1px solid var(--linha); border-radius:12px; padding:14px 16px; }
+  .kpi small { color:var(--apagado); display:block; margin-bottom:4px; } .kpi b { font-size:22px; }
+  .bom { color:var(--verde); } .ruim { color:var(--vermelho); }
+  .aviso { background:#2a2108; border:1px solid #5c4708; color:#ffe08a; border-radius:10px; padding:10px 14px; margin-bottom:10px; }
+  .tabela { background:var(--cartao); border:1px solid var(--linha); border-radius:12px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; min-width:860px; }
+  th, td { padding:10px 12px; text-align:right; border-bottom:1px solid var(--linha); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; white-space:normal; min-width:240px; }
+  th { color:var(--apagado); font-weight:600; cursor:pointer; user-select:none; position:sticky; top:0; background:var(--cartao); }
+  tr.extra td { color:var(--apagado); font-style:italic; }
+  .sub { color:var(--apagado); font-size:12px; }
+  #entrar { max-width:360px; margin:12vh auto; background:var(--cartao); border:1px solid var(--linha); border-radius:14px; padding:24px; display:grid; gap:12px; }
+  .barra { display:flex; justify-content:space-between; align-items:center; margin:22px 0 10px; flex-wrap:wrap; gap:10px; }
+  .saude { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:22px; }
+  .saude div { background:var(--cartao); border:1px solid var(--linha); border-radius:10px; padding:10px 14px; }
+</style>
+</head>
+<body>
+<form id="entrar" hidden>
+  <h1>Painel de <span>traqueamento</span></h1>
+  <input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required>
+  <button class="ativo">Entrar</button>
+  <div id="erroSenha" class="ruim"></div>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <h1>Painel de <span>traqueamento</span></h1>
+    <div class="grupo" id="periodos">
+      <button data-p="hoje">Hoje</button><button data-p="ontem">Ontem</button>
+      <button data-p="7">7 dias</button><button data-p="30">30 dias</button>
+      <input type="date" id="de"> <input type="date" id="ate"> <button id="aplicar">Ver</button>
+    </div>
+  </header>
+  <main>
+    <div id="avisos"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="barra">
+      <div class="grupo" id="niveis">
+        <button data-n="campanha" class="ativo">Campanhas</button><button data-n="conjunto">Conjuntos</button><button data-n="anuncio">Anúncios</button>
+      </div>
+      <span class="sub">Clique no título da coluna para ordenar. Lucro = faturamento − gasto com anúncio (sem taxas e custos do produto).</span>
+    </div>
+    <div class="tabela"><table><thead id="cab"></thead><tbody id="corpo"></tbody></table></div>
+    <div class="saude" id="saude"></div>
+  </main>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let senha = sessionStorage.getItem("painel_senha") || "", dados = null, nivel = "campanha", ordem = { col: "gasto", desc: true };
+const moeda = (v) => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: (dados && dados.moeda) || "BRL" });
+const n2 = (v) => (v == null || !isFinite(v) ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: 2 }));
+const dia = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function api(c) {
+  const r = await fetch(c, { headers: { Authorization: "Bearer " + senha } });
+  if (r.status === 401) { sessionStorage.removeItem("painel_senha"); mostrarEntrar("Senha errada."); throw new Error("senha"); }
+  return r.json();
+}
+function mostrarEntrar(msg) { $("#app").hidden = true; $("#entrar").hidden = false; $("#erroSenha").textContent = msg || ""; }
+$("#entrar").onsubmit = (e) => { e.preventDefault(); senha = $("#senha").value; sessionStorage.setItem("painel_senha", senha); iniciar(); };
+
+function periodo(p) {
+  const h = new Date(); let de = new Date(h), ate = new Date(h);
+  if (p === "ontem") { de.setDate(h.getDate() - 1); ate = new Date(de); }
+  else if (p !== "hoje") de.setDate(h.getDate() - (Number(p) - 1));
+  $("#de").value = dia(de); $("#ate").value = dia(ate);
+  document.querySelectorAll("#periodos button[data-p]").forEach((b) => b.classList.toggle("ativo", b.dataset.p === p));
+  carregar();
+}
+document.querySelectorAll("#periodos button[data-p]").forEach((b) => (b.onclick = () => periodo(b.dataset.p)));
+$("#aplicar").onclick = () => { document.querySelectorAll("#periodos button[data-p]").forEach((b) => b.classList.remove("ativo")); carregar(); };
+document.querySelectorAll("#niveis button").forEach((b) => (b.onclick = () => {
+  nivel = b.dataset.n; document.querySelectorAll("#niveis button").forEach((x) => x.classList.toggle("ativo", x === b)); tabela();
+}));
+
+async function carregar() {
+  $("#corpo").innerHTML = `<tr><td colspan="9">Carregando…</td></tr>`;
+  dados = await api(`/api/resumo?de=${$("#de").value}&ate=${$("#ate").value}`);
+  kpis(); tabela(); saude();
+}
+
+function kpis() {
+  const t = dados.totais, lucro = t.faturamento - t.gasto, roas = t.gasto ? t.faturamento / t.gasto : null, cpa = t.vendas ? t.gasto / t.vendas : null;
+  const rast = t.vendas ? Math.round(((t.vendas - dados.semRastreio.vendas) / t.vendas) * 100) : null;
+  $("#kpis").innerHTML = [
+    ["Gasto", moeda(t.gasto)], ["Faturamento", moeda(t.faturamento)],
+    ["Lucro", `<span class="${lucro >= 0 ? "bom" : "ruim"}">${moeda(lucro)}</span>`],
+    ["ROAS", roas == null ? "—" : `<span class="${roas >= 1 ? "bom" : "ruim"}">${n2(roas)}</span>`],
+    ["CPA", cpa == null ? "—" : moeda(cpa)], ["Vendas", t.vendas + (t.reembolsos ? ` <span class="sub">(${t.reembolsos} reemb.)</span>` : "")],
+    ["Vendas com origem", rast == null ? "—" : `<span class="${rast >= 80 ? "bom" : "ruim"}">${rast}%</span>`],
+  ].map(([a, b]) => `<div class="kpi"><small>${a}</small><b>${b}</b></div>`).join("");
+  $("#avisos").innerHTML = dados.avisos.map((a) => `<div class="aviso">⚠ ${esc(a)}</div>`).join("");
+}
+
+function agrupar() {
+  const chave = { campanha: (l) => l.campanha_id || l.campanha, conjunto: (l) => l.conjunto_id || l.conjunto, anuncio: (l) => l.anuncio_id }[nivel];
+  const nome = { campanha: (l) => l.campanha, conjunto: (l) => l.conjunto, anuncio: (l) => l.anuncio }[nivel];
+  const pai = { campanha: () => "", conjunto: (l) => l.campanha, anuncio: (l) => l.conjunto }[nivel];
+  const m = new Map();
+  for (const l of dados.linhas) {
+    const k = chave(l) || "?";
+    if (!m.has(k)) m.set(k, { nome: nome(l) || "(sem nome)", pai: pai(l) || "", gasto: 0, cliques: 0, vendas: 0, faturamento: 0, reembolsos: 0 });
+    const g = m.get(k); g.gasto += l.gasto; g.cliques += l.cliques; g.vendas += l.vendas; g.faturamento += l.faturamento; g.reembolsos += l.reembolsos;
+  }
+  return [...m.values()].map((g) => ({ ...g, lucro: g.faturamento - g.gasto, roas: g.gasto ? g.faturamento / g.gasto : null, cpa: g.vendas ? g.gasto / g.vendas : null, conv: g.cliques ? (g.vendas / g.cliques) * 100 : null }));
+}
+
+const COLS = [["nome", "Nome"], ["gasto", "Gasto"], ["cliques", "Cliques"], ["vendas", "Vendas"], ["faturamento", "Faturamento"], ["lucro", "Lucro"], ["roas", "ROAS"], ["cpa", "CPA"], ["conv", "Conv. %"]];
+function tabela() {
+  $("#cab").innerHTML = "<tr>" + COLS.map(([k, t]) => `<th data-k="${k}">${t}${ordem.col === k ? (ordem.desc ? " ↓" : " ↑") : ""}</th>`).join("") + "</tr>";
+  document.querySelectorAll("#cab th").forEach((th) => (th.onclick = () => { const k = th.dataset.k; ordem = { col: k, desc: ordem.col === k ? !ordem.desc : k !== "nome" }; tabela(); }));
+  const l = agrupar().sort((a, b) => {
+    const x = a[ordem.col] ?? -Infinity, y = b[ordem.col] ?? -Infinity;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * (ordem.desc ? -1 : 1);
+  });
+  const fmt = (g) => `<td>${esc(g.nome)}${g.pai ? `<div class="sub">${esc(g.pai)}</div>` : ""}</td><td>${moeda(g.gasto)}</td><td>${g.cliques ?? "—"}</td><td>${g.vendas}${g.reembolsos ? ` <span class="sub">−${g.reembolsos}</span>` : ""}</td><td>${moeda(g.faturamento)}</td><td class="${g.lucro >= 0 ? "bom" : "ruim"}">${moeda(g.lucro)}</td><td>${n2(g.roas)}</td><td>${g.cpa == null ? "—" : moeda(g.cpa)}</td><td>${g.conv == null ? "—" : n2(g.conv) + "%"}</td>`;
+  let h = l.map((g) => `<tr>${fmt(g)}</tr>`).join("");
+  const o = dados.outraOrigem, s = dados.semRastreio;
+  if (o.vendas) h += `<tr class="extra"><td>Outras origens (orgânico, link de bio, e-mail…)<div class="sub">${esc(Object.entries(o.origens).map(([k, v]) => `${k}: ${v}`).join(" · "))}</div></td><td>—</td><td>—</td><td>${o.vendas}</td><td>${moeda(o.faturamento)}</td><td colspan="4"></td></tr>`;
+  if (s.vendas) h += `<tr class="extra"><td>Vendas sem origem (o rastreio não chegou no checkout)</td><td>—</td><td>—</td><td>${s.vendas}</td><td>${moeda(s.faturamento)}</td><td colspan="4"></td></tr>`;
+  $("#corpo").innerHTML = h || `<tr><td colspan="9">Nada neste período.</td></tr>`;
+}
+
+async function saude() {
+  const s = await api("/api/saude");
+  const pct = (a) => (s.aprovadas ? Math.round((a / s.aprovadas) * 100) + "%" : "—");
+  $("#saude").innerHTML = [
+    ["Visitas registradas", s.visitas], ["Vendas aprovadas (total)", s.aprovadas],
+    ["Vendas ligadas a uma visita", pct(s.comVisita)], ["Vendas ligadas a um anúncio", pct(s.comAnuncio)],
+    ["Vendas com _fbp (Pixel)", pct(s.comFbp)],
+    ["API de Conversões", s.capiLigada ? Object.entries(s.capi).map(([k, v]) => `${esc(k)}: ${v}`).join(" · ") : "desligada"],
+    ["Gasto do Meta", s.metaConfigurado ? "conectado" : "não conectado"],
+    ["Último webhook", s.ultimoWebhook ? `${esc(s.ultimoWebhook.plataforma)} · ${new Date(s.ultimoWebhook.quando).toLocaleString("pt-BR")}` : "nenhum ainda"],
+  ].map(([a, b]) => `<div><div class="sub">${a}</div><b>${b}</b></div>`).join("");
+}
+
+function iniciar() { $("#entrar").hidden = true; $("#app").hidden = false; periodo("hoje"); }
+senha ? iniciar() : mostrarEntrar();
+</script>
+</body>
+</html>

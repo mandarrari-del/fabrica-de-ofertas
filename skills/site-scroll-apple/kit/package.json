@@ -1,0 +1,7 @@
+{
+  "name": "site-scroll-apple-kit",
+  "private": true,
+  "type": "module",
+  "description": "Ferramentas da skill site-scroll-apple: checagem do site com o Chrome instalado.",
+  "dependencies": { "puppeteer-core": "^24.0.0" }
+}

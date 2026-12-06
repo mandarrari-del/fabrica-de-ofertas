@@ -1,0 +1,56 @@
+# Fábrica de Ofertas · skills do Claude Code para subir um infoproduto
+
+O conjunto de skills que eu uso para criar as ofertas e os sites dos meus produtos: da oferta (ou de uma oferta que já está rodando) até a página no ar, o **checkout da [Naut](https://navenaut.com)** funcionando, os criativos e o traqueamento. Tudo em português.
+
+![Prévia de um site feito com a skill site-scroll-apple](docs/previa-computador.jpg)
+
+## Como funciona
+
+Você digita `/fabrica-de-ofertas` e ela puxa as outras skills na ordem:
+
+```
+oferta ──► página ──► checkout Naut ──► criativos ──► traqueamento
+```
+
+| Etapa | Skill | O que faz |
+|---|---|---|
+| Oferta | `modelar-oferta` | raio-x de uma oferta que já roda na Biblioteca de Anúncios e uma versão sua, melhorada (sem copiar) |
+| Oferta | `funil-quiz-saude` | pesquisa de nichos de saúde com nota e fontes |
+| Página | `funil-quiz-saude` | funil de quiz com 28–35 telas, página de vendas, 3 planos e VSL |
+| Página | `site-scroll-apple` | site estilo Apple, com o vídeo andando conforme a rolagem |
+| Checkout | todas | planos ligados ao checkout da Naut, UTMs repassadas, Pixel no clique |
+| Traqueamento | `dash-traqueamento` | Pixel sem duplicar, webhook da Naut, API de Conversões e painel gasto x venda por anúncio |
+| Tudo | `fabrica-de-ofertas` | o maestro: conversa, ordem das etapas, checklist e instalação do que faltar |
+
+E as de **terceiros** que a fábrica usa (baixadas da fonte oficial, não copiadas aqui): `frontend-design` (Anthropic), `ui-ux-pro-max`, `hyperframes` (HeyGen), `remotion`, `vortex-edicao` e `recriar-carrossel`. Lista com links e licenças: [terceiros.md](skills/fabrica-de-ofertas/referencias/terceiros.md).
+
+## Instalar
+
+```bash
+git clone https://github.com/mandarrari-del/fabrica-de-ofertas.git
+cd fabrica-de-ofertas
+bash instalar.sh
+```
+
+Ou peça ao Claude Code: *"Instala essa skill pra mim: https://github.com/mandarrari-del/fabrica-de-ofertas"*.
+
+Só as skills deste repositório, sem as de terceiros: `bash instalar.sh --so-pacote`.
+
+Depois abra uma **conversa nova** e digite `/fabrica-de-ofertas`.
+
+## Requisitos
+
+- [Claude Code](https://claude.com/claude-code)
+- Node 18+, git, ffmpeg e webp (`brew install node git ffmpeg webp`)
+- Conta na [Naut](https://navenaut.com) para receber (Pix sem taxa para o produtor; cartão e boleto 5,99% + R$ 0,99)
+- Algumas skills pedem chaves próprias (ElevenLabs para narração, por exemplo). Elas ficam no `.env` de cada skill; nunca cole chave no chat.
+
+## Regras que as skills seguem
+
+- Modelar é usar a estrutura que funciona: texto, imagens e marca são sempre novos.
+- Nada de promessa de cura ou de faturamento.
+- Nada é publicado, nenhum crédito pago é gasto e nenhuma campanha sobe sem você mandar.
+
+## Licença
+
+MIT para as skills deste repositório. As skills de terceiros seguem a licença de cada autor. As marcas e os exemplos (Visioo e Naut) servem só para demonstração.

@@ -1,59 +1,51 @@
-# Colocar a oferta na Naut pela API
+# Colocar a oferta na Naut
 
-Quando a oferta estiver aprovada, **ofereça**: "Quer que eu coloque essa oferta na sua Naut pela API?". Só siga com o sim.
+Quando a oferta estiver aprovada, **ofereça**: "Quer que eu deixe essa oferta pronta para vender na sua Naut?". Só siga com o sim.
 
-Documentação completa: `naut-api-oficial.md` (cópia) e a fonte sempre atualizada https://navenaut.com/api/public/v1/llm.txt. Se a cópia tiver mais de 30 dias, baixe de novo antes de começar.
+Documentação oficial: https://docs.navenaut.com (para agentes: https://docs.navenaut.com/llms.txt; tudo num arquivo: https://docs.navenaut.com/llms-full.txt). Cópia das páginas que usamos: `naut-api-oficial.md`. Se a cópia tiver mais de 30 dias, baixe de novo e confira o Changelog.
 
-## O que a API faz e o que não faz
+## O que é API e o que é painel (API /v1)
 
-| Faz pela API | Precisa do painel (a pessoa, 2 minutos) |
+| Pela API (`https://api.navenaut.com`, `Authorization: Bearer $NAUT_API_KEY`) | Só no painel (https://dash.navenaut.com) |
 |---|---|
-| Listar produtos e ofertas (`GET /products`) | **Criar o produto** (a API não cria produto) |
-| Ajustar cada oferta: preço, preço promocional, Pix/cartão/boleto, parcelas, juros, descrições (`PATCH /products/{id}/offers/{offerId}`) | **Criar uma oferta por plano** dentro do produto (vazia ou com qualquer preço; a API acerta) |
-| Criar o webhook de venda (`POST /webhooks/create`) | Vincular a área de membros ao produto, se for entregar lá |
-| Cobrar dentro da página, com bump e upsell (`POST /payments/create` com `items[]`) | Gerar as chaves e colar no `.env` |
-| Testar no modo teste (`/testing/simulate_pix_paid/{id}`) | Pixel do Meta em Integrações |
+| Cobrar produto cadastrado: Pix, cartão, boleto (`POST /v1/charges`) | **Criar e editar produtos**, preço base, order bump e afiliados |
+| Consultar cobrança (`GET /v1/charges/{id}`) e venda (`GET /v1/sales/{chargeId ou saleCode}`) | **Criar as ofertas** (um preço por plano/upsell) e copiar o link `?offer=` |
+| Cancelar Pix/boleto não pago, estornar venda paga | **Criar as chaves de API** (`naut_test_`/`naut_live_`) e escolher escopos e produtos |
+| Saldo (`GET /v1/balance`) | **Cadastrar webhooks**, ver entregas, reenviar e girar o segredo |
+| Planos de **assinatura** (`/v1/products/{productRef}/offers`) e assinaturas | Saques e extrato; Pixel do Meta em Integrações |
+| Carrinho com preço da loja (`/v1/orders`, beta, pedir liberação) | Chave publicável (`pk_`) para cartão no navegador: pedir ao suporte |
+
+A API antiga (`navenaut.com/api/public/v1`, `X-Public-Key`/`X-Secret-Key`, `/payments/create`, `transaction.paid`) foi substituída: não use.
 
 ## Passo a passo
 
-1. **A pessoa no painel** (https://dash.navenaut.com): Produtos → Novo produto (nome da oferta nova) → uma oferta por plano + uma para cada order bump/upsell. Configurações → API → gerar chaves **de teste** primeiro (`pk_test_`/`sk_test_`) com os scopes `products:read`, `products:write`, `webhooks:write`, `payments:write`.
-2. **Chaves:** a pessoa cria um `.env` na pasta do projeto, ela mesma, com:
+1. **A pessoa, no painel:** Produtos → Novo produto (nome da oferta nova, preço base, área de membros, order bump se houver) → uma **oferta** por plano/upsell com o preço aprovado. Copia o **UUID do produto** e o **código de cada oferta** (`?offer=`).
+2. **Chave (só se for cobrar pelo servidor ou consultar vendas):** painel → Chaves de API → chave **de teste** `naut_test_` com `charges:write` e `charges:read`. A pessoa cola no `.env` do projeto, ela mesma:
    ```
-   NAUT_PUBLIC_KEY=pk_test_...
-   NAUT_SECRET_KEY=sk_test_...
+   NAUT_API_KEY=naut_test_...
    ```
    Nunca peça a chave no chat, nunca imprima, nunca coloque em HTML/JS do navegador nem no Git (`.env` no `.gitignore`).
-3. **Achar os IDs:** `node scripts/naut.mjs produtos` (lista produto, ofertas, ids e o link de checkout de cada uma).
-4. **Ajustar as ofertas:** monte um JSON por oferta a partir da oferta aprovada e aplique:
+3. **Ligar a página:**
+   - **Simples (sem servidor), o padrão:** cada botão leva ao link do checkout da oferta, `https://pay.navenaut.com/<codigo-do-produto>?offer=<codigo-da-oferta>`, repassando as UTMs. Confira abrindo uma vez.
+   - **Dentro da página (com servidor):** `POST /v1/charges` no servidor, com `idempotency-key` (UUID novo a cada tentativa), `productRef`, `offerRef`, `method` e `buyer` {`name`, `email`, `phone`, `document`}. Pix volta em `payable.emv` + `payable.qrImageUrl` e nasce `pending`; só vale com o webhook `sale.paid`. Cartão: o número nunca passa pelo servidor; o SDK da Naut gera um token no navegador (guia "Cartão no navegador"). Modelo pronto: skill `/vsl-dinamica` (`modelo/servidor/servidor.mjs`).
+4. **Webhook de venda** (se houver servidor: entrega própria, traqueamento): a pessoa cadastra no painel → Webhooks a URL `https://SEU-SERVIDOR/webhook/naut` (https público), assina `sale.paid`, `sale.refunded`, `sale.chargeback` e guarda o segredo no `.env`. O servidor confere `x-naut-signature` = `sha256=` + HMAC-SHA256 de `"<x-naut-timestamp>.<corpo cru>"`, recusa mais de 300 s de diferença e descarta `id` repetido. Para conferir uma assinatura na mão: `node scripts/naut.mjs conferir-webhook ...`.
+5. **Teste** com a chave de teste:
    ```bash
-   node scripts/naut.mjs ajustar-oferta <productId> <offerId> oferta-completo.json
+   node scripts/naut.mjs teste-pix <UUID-do-produto> [codigo-da-oferta]   # cria um Pix de teste
+   node scripts/naut.mjs cobranca <chargeId>                              # estado
+   node scripts/naut.mjs venda <chargeId>                                 # comprador, oferta, itens
    ```
-   Exemplo de `oferta-completo.json` (valores em **centavos**):
-   ```json
-   { "price": 4700, "pricePromotional": 2700,
-     "paymentMethods": ["pix", "credit_card", "boleto"],
-     "installments": 3,
-     "shortDescription": "Método X em 7 dias",
-     "longDescription": "O que você recebe: ..." }
-   ```
-   `pricePromotional` só se o preço cheio existiu de verdade. Mostre o resumo antes de aplicar; aplique só com o OK.
-5. **Webhook de venda:** se a página tem servidor (traqueamento, entrega própria):
-   ```bash
-   node scripts/naut.mjs webhook https://SEU-SERVIDOR/webhook/naut
-   ```
-   Eventos: `transaction.paid`, `transaction.refunded`, `transaction.failed`. Nunca faça polling (mais de 1 consulta a cada 5 s no mesmo recurso suspende a conta).
-6. **Ligar a página:**
-   - Simples (sem servidor): cada botão leva ao link do checkout que o passo 3 mostrou, `https://pay.navenaut.com/<codigo-do-produto>?offer=<codigo-da-oferta>`, repassando as UTMs. Confira o link abrindo uma vez.
-   - Dentro da página (com servidor): `POST /payments/create` no **servidor**, `Idempotency-Key` (UUID novo a cada tentativa), `items[]` com um `primary` e os `bump`/`upsell`; Pix nasce `pending` e só vale com o webhook `transaction.paid`.
-7. **Teste:** com as chaves de teste, crie um pagamento e confirme com `POST /testing/simulate_pix_paid/{paymentId}`; veja o webhook chegar. Depois a pessoa troca para `pk_live_`/`sk_live_` no `.env` (nunca misturar teste com produção) e faz uma compra real de valor baixo.
+   No sandbox não existe rota para marcar o Pix como pago: use os cartões de teste (guia "Cartão: testes, erros e versões") e o reenvio de webhook do painel. Depois a pessoa troca para `naut_live_` (nunca misturar) e faz uma compra real de valor baixo.
 
-## Erros comuns
+## Erros comuns (decida pelo `code`, nunca pela mensagem)
 
 | Código | O que fazer |
 |---|---|
-| 401 / 403 `INSUFFICIENT_SCOPES` | a chave não tem o scope; a pessoa gera outra no painel |
-| 404 `NOT_FOUND` | productId/offerId de outra conta ou errado; rode `produtos` de novo |
-| 400 `FEE_BELOW_FLOOR` | juros abaixo do mínimo; use o `minPercentage` que voltou |
-| 409 `IDEMPOTENCY_KEY_REUSED` | gere um UUID novo para a nova tentativa |
-| 429 | espere o tempo de `X-RateLimit-Reset` |
-| 501 `LIVE_MODE_PENDING` | `POST /payments` só existe em teste; em produção use `/payments/create` |
+| 401 `UNAUTHORIZED` | cabeçalho `Authorization: Bearer <chave>`, chave revogada ou sem o escopo; a pessoa gera outra no painel |
+| 400 `V1_IDEMPOTENCY_KEY_REQUIRED` / `V1_IDEMPOTENCY_KEY_TOO_LONG` | mande `idempotency-key` de até 41 caracteres (um UUID) |
+| 409 `V1_IDEMPOTENCY_BODY_MISMATCH` | mesma chave com corpo diferente: gere uma chave nova para a nova tentativa |
+| 404 `V1_CHARGE_NOT_FOUND` | produto ou oferta errados, arquivados ou fora dos produtos da chave |
+| 402 `V1_CHARGE_CARD_DECLINED` | cartão recusado: mensagem genérica e ofereça Pix |
+| 409 `V1_CHARGE_IN_PROGRESS` | repita com a MESMA chave depois do `Retry-After` |
+| 429 `API_KEY_RATE_LIMITED` | espere o `Retry-After`; não fique consultando, o webhook avisa |
+| 503 `SANDBOX_UNAVAILABLE` | ambiente de teste fora; repetir com a chave de teste não resolve |

@@ -58,7 +58,7 @@ Depois de o roteiro da Fase 4 estar aprovado, leia `referencias/4-video-vsl.md` 
 Leia `referencias/3-checkout-naut.md`.
 - Padrão: **Caminho A**. O usuário cria o produto e uma oferta por plano no painel da Naut, e você cola os links `pay.navenaut.com/...` em `config.js` → `planos[].checkout`.
 - O Purchase vai pela integração de Pixel da própria Naut (Integrações → Facebook Pixel).
-- Só use o **Caminho B** (API com checkout dentro da página) se o usuário pedir. A chave secreta fica só no servidor, e ele mesmo cola a chave na hospedagem.
+- Só use o **Caminho B** (API com checkout dentro da página) se o usuário pedir. Segue a API /v1 (docs.navenaut.com): a chave `NAUT_API_KEY` fica só no servidor, e ele mesmo cola a chave na hospedagem.
 - Rode o checklist Naut do fim do arquivo.
 
 ## Etapa 4 · Publicar e entregar

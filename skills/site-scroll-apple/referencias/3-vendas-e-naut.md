@@ -1,6 +1,6 @@
 # Planos, checkout pela Naut, Pixel e UTMs
 
-A [Naut](https://navenaut.com) é a plataforma de pagamento para infoprodutores: checkout, área de membros, Pix e saque num painel só. No Pix o produtor não paga taxa; cartão e boleto 5,99% + R$ 0,99; sem mensalidade. Documentação da API: https://navenaut.com/api/public/v1/llm.txt
+A [Naut](https://navenaut.com) é a plataforma de pagamento para infoprodutores: checkout, área de membros, Pix e saque num painel só. No Pix o produtor não paga taxa; cartão e boleto 5,99% + R$ 0,99; sem mensalidade. Documentação da API /v1: https://docs.navenaut.com (para agentes: https://docs.navenaut.com/llms.txt)
 
 ## Caminho A: link do checkout (padrão, sem servidor)
 
@@ -24,7 +24,7 @@ O motor já:
 
 ## Caminho B: checkout dentro do site pela API (avançado)
 
-Só se o dono pedir para não sair da página. Exige servidor (Cloudflare Functions, Vercel, Render…). A chave secreta fica **só** nas variáveis do servidor, colada pelo dono. Cobrança: `POST /payments/create` (valores em centavos, `Idempotency-Key` novo por tentativa); Pix nasce `pending` e a confirmação vem pelo webhook `transaction.paid`. Nunca consulte o mesmo pagamento mais de 1 vez a cada 6 s. Detalhes na documentação oficial acima.
+Só se o dono pedir para não sair da página. Exige servidor (Cloudflare Functions, Vercel, Render…). A chave de API (`NAUT_API_KEY`, `naut_test_`/`naut_live_`, no cabeçalho `Authorization: Bearer`) fica **só** nas variáveis do servidor, colada pelo dono. Cobrança: `POST https://api.navenaut.com/v1/charges` com `productRef`, `offerRef`, `method`, `buyer` e o cabeçalho `idempotency-key` novo por tentativa (o preço é o da oferta na Naut); Pix nasce `pending` com `payable.emv` e `payable.qrImageUrl`, e a confirmação vem pelo webhook `sale.paid` (assinatura `x-naut-signature`). Cartão só por token do SDK da Naut no navegador. Modelo pronto de servidor: skill `/vsl-dinamica`. Detalhes na documentação oficial acima.
 
 ## A seção de planos que converte
 

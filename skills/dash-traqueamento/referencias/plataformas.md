@@ -19,7 +19,7 @@ O `rastreio.js` coloca `sck=<código da visita>` (e as UTMs) no link do checkout
 |---|---|---|---|
 | Hotmart | Ferramentas → Webhook (API e notificações) → versão 2.0 | `data.purchase.origin.sck` / `src` | `/webhook/hotmart` |
 | Kiwify | Apps → Webhooks | `TrackingParameters` (`sck`, `src`, `utm_*`) | `/webhook/kiwify` |
-| Naut | Dashboard → Webhooks (evento de transação paga) | `metadata` da transação: o checkout precisa mandar `rastreio.dados()` | `/webhook/naut` |
+| Naut | Painel → Webhooks: `sale.paid`, `sale.refunded`, `sale.chargeback` (docs.navenaut.com/guias/webhooks). Ponha o segredo exibido em `NAUT_WEBHOOK_SECRET`: o servidor confere `x-naut-signature` | Pelo checkout da Naut a venda não traz UTM: a origem vem da visita (e-mail/telefone) e do Pixel/CAPI nas Integrações da Naut. `metadata` só existe em pedidos da API de pedidos | `/webhook/naut` |
 | Outra / checkout próprio | — | mande no formato `generico` abaixo | `/webhook/generico` |
 
 Eventos a marcar: compra aprovada/completa **e** reembolso/chargeback (para o painel tirar a venda).

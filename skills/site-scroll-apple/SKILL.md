@@ -12,7 +12,7 @@ Pasta da skill (onde estão `modelo/`, `kit/` e `referencias/`): a pasta deste a
 ## Regras que nunca mudam
 
 - **Nada inventado no texto do site:** depoimento, número de clientes, nota, estudo, prêmio ou "mais de X mil" só se o usuário mostrar que é real. Sem isso, a seção não entra.
-- **Chaves nunca no navegador.** Link de checkout da Naut é público e pode ir no `config.js`; a chave secreta (`sk_…`) nunca vai para o site nem para o Git.
+- **Chaves nunca no navegador.** Link de checkout da Naut é público e pode ir no `config.js`; a chave de API (`NAUT_API_KEY`, `naut_…`) nunca vai para o site nem para o Git.
 - **Nome, e-mail e telefone do lead nunca vão na URL.** Só as UTMs.
 - **Não gaste crédito pago** (vídeo com IA, voz, imagem) sem perguntar e dizer o custo antes.
 - **Não publique** (deploy, domínio, push) sem o usuário pedir.

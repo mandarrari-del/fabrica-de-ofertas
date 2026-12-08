@@ -72,6 +72,11 @@ const diaLocal = (iso) => new Date(new Date(iso).getTime() + offsetMin(FUSO) * 6
 function offsetMin(f) { const m = String(f).match(/([+-])(\d{2}):?(\d{2})/); return m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0; }
 const idDoFim = (s) => { const m = String(s || "").match(/(?:\||::|__)\s*(\d{6,})\s*$/) || String(s || "").match(/^(\d{6,})$/); return m ? m[1] : ""; };
 const nomeSemId = (s) => String(s || "").replace(/\s*(\||::|__)\s*\d{6,}\s*$/, "");
+function assinaturaNaut(bruto, h) {
+  const ts = String(h["x-naut-timestamp"] || ""), sig = String(h["x-naut-signature"] || "");
+  if (!ts || !sig || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  return iguais(sig, "sha256=" + crypto.createHmac("sha256", E.NAUT_WEBHOOK_SECRET).update(`${ts}.${bruto}`).digest("hex"));
+}
 function iguais(a, b) {
   const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));
   return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y);
@@ -111,19 +116,22 @@ const PLATAFORMAS = {
       rastreio: { ...t },
     };
   },
+  // Naut, API /v1 (docs.navenaut.com/guias/webhooks): { event: "sale.paid", id, data: { chargeId, saleCode, buyer, product, offer, items[], occurredAt, metadata? } }
   naut(b) {
-    const d = b.data || b;
-    const meta = pega(d, "metadata", "transaction.metadata") || {};
-    const centavos = pega(d, "amount", "transaction.amount");
+    const d = b.data || {};
+    const ev = String(b.event || "");
+    const st = ev === "sale.paid" ? "aprovada" : /^sale\.(refunded|chargeback|med_returned)$/.test(ev) ? "reembolsada" : "outra";
+    const itens = Array.isArray(d.items) ? d.items : [];
+    const centavos = itens.length ? itens.reduce((t, i) => t + (parseInt(i.amountCents, 10) || 0), 0) : parseInt(d.amountCents, 10) || 0;
     return {
-      id: pega(d, "id", "transaction.id", "paymentId"),
-      status: status(pega(b, "type", "event") || pega(d, "status", "transaction.status")),
-      valor: pega(d, "amount_brl") != null ? num(d.amount_brl) : centavos != null ? num(centavos) / (E.NAUT_CENTAVOS === "nao" ? 1 : 100) : 0,
-      data: dataISO(pega(d, "paid_at", "paidAt", "created_at", "createdAt")),
-      email: pega(d, "customer.email", "transaction.customer.email") || meta.email,
-      telefone: pega(d, "customer.phone", "transaction.customer.phone"),
-      produto: pega(d, "product.name", "items.0.title", "description"),
-      rastreio: { ...meta },
+      id: d.chargeId || d.saleCode,
+      status: st,
+      valor: centavos / 100,
+      data: dataISO(d.occurredAt),
+      email: pega(d, "buyer.email"),
+      telefone: pega(d, "buyer.phone"),
+      produto: pega(d, "product.name", "items.0.name"),
+      rastreio: { ...(d.metadata || {}) }, // só vem em pedidos da API de pedidos; no checkout, a origem vem pela visita
     };
   },
   // Para checkout próprio ou plataforma sem modelo: mande este formato.
@@ -304,12 +312,16 @@ http.createServer(async (req, res) => {
 
     const wh = u.pathname.match(/^\/webhook\/([a-z]+)$/);
     if (req.method === "POST" && wh) {
-      if (!iguais(u.searchParams.get("k"), E.WEBHOOK_SEGREDO)) return json(res, 401, { erro: "segredo" });
       const nome = wh[1], fn = PLATAFORMAS[nome];
-      if (!fn) return json(res, 404, { erro: "plataforma desconhecida", tem: Object.keys(PLATAFORMAS) });
       const txt = await corpo(req);
+      // Naut: com NAUT_WEBHOOK_SECRET, vale a assinatura x-naut-signature (HMAC de "<timestamp>.<corpo cru>", até 300 s)
+      const assinadoNaut = nome === "naut" && E.NAUT_WEBHOOK_SECRET && assinaturaNaut(txt, req.headers);
+      if (!assinadoNaut && !iguais(u.searchParams.get("k"), E.WEBHOOK_SEGREDO)) return json(res, 401, { erro: "segredo" });
+      if (!fn) return json(res, 404, { erro: "plataforma desconhecida", tem: Object.keys(PLATAFORMAS) });
       let b; try { b = JSON.parse(txt); } catch { b = Object.fromEntries(new URLSearchParams(txt)); }
-      anexar("brutos.jsonl", { recebido: new Date().toISOString(), plataforma: nome, corpo: b });
+      // CPF não fica guardado nem no bruto
+      const bruto = JSON.parse(JSON.stringify(b)); for (const o of [bruto?.data?.buyer, bruto?.buyer]) if (o && o.document) o.document = "***";
+      anexar("brutos.jsonl", { recebido: new Date().toISOString(), plataforma: nome, corpo: bruto });
       const n = fn(b);
       if (!n.id) return json(res, 200, { ok: true, aviso: "sem id da venda: confira o campo em dados/brutos.jsonl" });
       const chave = nome + "-" + n.id, antiga = vendas.get(chave);

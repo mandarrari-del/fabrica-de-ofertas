@@ -43,20 +43,16 @@ Saída esperada: promessa, mecanismo, público, preço, bônus, garantia, order 
 
 Regras para todas: seções sempre com cor e layout (nunca bloco só de texto), mobile primeiro, peso leve, sem promessa de cura ou de faturamento, rodapé com termos, privacidade e contato.
 
-## 4. Colocar a oferta na Naut (pela API)
+## 4. Colocar a oferta na Naut
 
-Com a oferta aprovada, **ofereça colocá-la na Naut pela API**. O passo a passo está em `referencias/naut-via-api.md` e a documentação oficial completa em `referencias/naut-api-oficial.md` (fonte atualizada: https://navenaut.com/api/public/v1/llm.txt).
+Com a oferta aprovada, **ofereça deixá-la pronta para vender na Naut**. O passo a passo está em `referencias/naut-via-api.md` e a cópia da documentação oficial em `referencias/naut-api-oficial.md` (fonte atualizada: https://docs.navenaut.com/llms.txt).
 
-Resumo:
-1. **A pessoa, no painel** (https://dash.navenaut.com): cria o produto e **uma oferta por plano/bump/upsell**, porque a API não cria produto. Gera as chaves (teste primeiro) e cola no `.env` do projeto: `NAUT_PUBLIC_KEY` e `NAUT_SECRET_KEY`.
-2. **Você, pela API**, com `node scripts/naut.mjs`:
-   - `produtos`: acha os ids e os links de checkout;
-   - `ajustar-oferta`: preço, preço promocional, Pix/cartão/boleto, parcelas e descrições de cada oferta, a partir da oferta aprovada (mostre o resumo e aplique só com o OK);
-   - `webhook`: cria o webhook de venda, se houver servidor.
-3. **Liga a página:** botões com o link `https://pay.navenaut.com/<codigo>?offer=<codigo>` repassando as UTMs, ou checkout dentro da página pelo servidor (`POST /payments/create`, com bump e upsell em `items[]`).
-4. **Testa:** pagamento no modo teste + `simulate_pix_paid`; depois chaves de produção e uma compra real de valor baixo.
+Resumo (API /v1, `https://api.navenaut.com`):
+1. **A pessoa, no painel** (https://dash.navenaut.com): cria o produto e **uma oferta por plano/upsell** com os preços aprovados (a API não cria nem edita produto e oferta avulsa), copia o UUID do produto e os códigos `?offer=`. Se houver servidor, cria a chave `naut_test_` e o webhook (`sale.paid`) no painel e cola a chave no `.env` como `NAUT_API_KEY`.
+2. **Liga a página:** botões com o link `https://pay.navenaut.com/<codigo>?offer=<codigo>` repassando as UTMs (padrão), ou checkout dentro da página pelo servidor com `POST /v1/charges` (modelo pronto na skill `/vsl-dinamica`).
+3. **Testa** com `node scripts/naut.mjs teste-pix <UUID-do-produto>`, `cobranca` e `venda`; cartões de teste e reenvio de webhook do painel; depois chave `naut_live_` e uma compra real de valor baixo.
 
-A chave secreta nunca vai para o chat, o HTML, o Git ou o vídeo.
+A chave de API nunca vai para o chat, o HTML, o Git ou o vídeo.
 
 ## 5. Criativos
 

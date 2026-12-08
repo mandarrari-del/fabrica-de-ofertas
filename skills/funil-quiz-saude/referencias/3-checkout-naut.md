@@ -1,7 +1,7 @@
 # Checkout do infoproduto pela Naut
 
 A Naut (https://navenaut.com) é a plataforma de pagamento do funil. Pix com taxa zero, cartão em até 12x e entrega automática da área de membros.
-Documentação oficial da API, sempre a fonte final: https://navenaut.com/api/public/v1/llm.txt
+Documentação oficial da API /v1, sempre a fonte final: https://docs.navenaut.com (para agentes: https://docs.navenaut.com/llms.txt)
 
 Existem dois jeitos de ligar o funil à Naut. **Comece sempre pelo Caminho A**: não precisa de servidor nem de chave.
 
@@ -21,7 +21,7 @@ Existem dois jeitos de ligar o funil à Naut. **Comece sempre pelo Caminho A**: 
    `https://pay.navenaut.com/<CODIGO_DO_PRODUTO>?offer=<CODIGO_DA_OFERTA>`
    (a oferta principal do produto pode ser só `https://pay.navenaut.com/<CODIGO_DO_PRODUTO>`)
 5. **Integrações → Facebook Pixel**: colar o ID do Pixel e o token da API de Conversões. Assim o Purchase é enviado pela própria Naut.
-6. **Integrações → Webhook** (opcional): só se tiver servidor próprio para registrar as vendas (Caminho B ou um painel de traqueamento).
+6. **Webhooks** (opcional): só se tiver servidor próprio para registrar as vendas (Caminho B ou um painel de traqueamento). URL https pública, evento `sale.paid` (e `sale.refunded`, `sale.chargeback`), guardar o segredo exibido.
 
 ### 2. No funil (você faz)
 - Colar os links no `config.js` do modelo, em `planos[].checkout`.
@@ -33,7 +33,7 @@ Existem dois jeitos de ligar o funil à Naut. **Comece sempre pelo Caminho A**: 
 - Fazer uma compra real de baixo valor (ou pedir ao dono) para confirmar que o e-mail de acesso chega.
 
 ### Juros do parcelamento
-A oferta tem o campo `interestFeePercentage`, em pontos-base (300 = 3% ao mês). Se o dono quiser repassar o juro ao comprador ou mudar a taxa, isso se ajusta no painel ou por `PATCH /products/{productId}/offers/{offerId}`.
+Os juros do parcelamento são sempre do comprador: o produtor recebe como se fosse à vista. O teto de parcelas e o acréscimo ficam no produto, no painel (a API /v1 não edita produto nem oferta avulsa).
 
 ---
 
@@ -41,23 +41,21 @@ A oferta tem o campo `interestFeePercentage`, em pontos-base (300 = 3% ao mês).
 
 Use só se o dono pedir um checkout que não saia da página. Exige servidor (Vercel, Cloudflare Functions, Render etc.).
 
-Regras críticas (da documentação oficial):
-- A **X-Secret-Key nunca vai no navegador**. Só no servidor, como variável de ambiente.
-- Autenticação: os headers `X-Public-Key` (pk_live_/pk_test_) e `X-Secret-Key` (sk_live_/sk_test_).
-- Valores em **centavos** (R$ 39,90 = 3990).
-- Cobrança real: `POST https://navenaut.com/api/public/v1/payments/create`
-  Corpo: `{ paymentMethod: "pix" | "credit_card", amount, customerData: { email, name, document }, cardData?, installments?, productId, offerId?, metadata? }`
-  - Com o `productId` vinculado à área de membros, a Naut libera o acesso e envia o e-mail sozinha quando o pagamento é confirmado.
-  - Bump na mesma cobrança: use `items[]` (um `primary` e os outros `bump`), com o `amount` igual à soma.
-- **Pix é assíncrono**: nasce `pending`. A confirmação chega pelo **webhook `transaction.paid`**.
-- **Não faça polling agressivo.** Mais de 1 consulta a cada 5 s no mesmo pagamento leva a suspensão. Prefira o webhook. Se precisar consultar, no máximo 1 vez a cada 6 s, e só enquanto a tela do Pix estiver aberta.
-- Cada tentativa de cobrança leva um `Idempotency-Key` (UUID v4) novo, para não cobrar em dobro.
-- Ambiente de teste: chaves `sk_test_*` e os simuladores `POST /testing/simulate_pix_paid/{paymentId}`. Nunca use chave de teste em produção.
-- Descobrir `productId` e `offerId`: `GET /products` (scope products:read).
-- Webhooks: crie em `POST /webhooks/create` com `{ url, events: ["transaction.paid", "transaction.refunded"] }`. Ao receber um aviso, confirme o status consultando a Naut antes de liberar qualquer coisa.
-- Cartão internacional (USD/EUR): `POST /payments/create-intent` + Stripe.js. Nunca mande cartão cru para fora do Brasil.
+Regras críticas (da documentação oficial, API /v1):
+- Endereço `https://api.navenaut.com`. Uma chave só, `NAUT_API_KEY` (`naut_test_` ou `naut_live_`), no cabeçalho `Authorization: Bearer <chave>`, criada no painel com os escopos `charges:write` e `charges:read`. **Nunca no navegador.**
+- Valores em **centavos inteiros** (R$ 39,90 = 3990). O preço cobrado é o do produto/oferta cadastrado na Naut: o servidor não manda valor.
+- Cobrança: `POST https://api.navenaut.com/v1/charges` com o cabeçalho `idempotency-key` (UUID novo a cada tentativa; repetir com a mesma chave não cobra duas vezes).
+  Corpo: `{ productRef: "<UUID do produto>", offerRef?: "<código da oferta>", method: "pix" | "card" | "boleto", buyer: { name, email, phone, document }, installments?, card?: { token, brand } }`
+  - Com o produto ligado à área de membros, a Naut libera o acesso e envia o e-mail sozinha quando o pagamento é confirmado.
+  - Pix volta em `payable.emv` (copia e cola) e `payable.qrImageUrl` (imagem do QR).
+- **Cartão:** número, validade, CVV e titular nunca passam pelo seu servidor. O SDK da Naut (`https://assets.navenaut.com/sdk/card/v1.1.0/naut.js`, com `integrity`) gera no navegador um token de uso único (10 min) e o servidor manda só `card.token` e `card.brand`. Guia: https://docs.navenaut.com/guias/cartao-no-navegador
+- **Pix é assíncrono**: nasce `pending`. A confirmação chega pelo **webhook `sale.paid`**, conferido por `x-naut-signature` = `sha256=` + HMAC-SHA256 de `"<x-naut-timestamp>.<corpo cru>"` (recuse mais de 300 s de diferença; descarte `id` repetido).
+- Se precisar perguntar o estado: `GET /v1/charges/{chargeId}` (`pending`, `paid`, `failed`, `cancelled`), com calma. Consultar mais vezes não adianta o pagamento.
+- Sandbox: chave `naut_test_`. Não há rota para marcar Pix como pago; use os cartões de teste (https://docs.navenaut.com/guias/cartao-testes-e-erros) e o reenvio de webhook do painel. Nunca use chave de teste em produção.
+- Produtos, ofertas, chaves e webhooks são criados **no painel**; a API não lista nem cria produto. O UUID do produto e o código da oferta saem do painel.
+- Modelo pronto de servidor com Pix, cartão e boleto: skill `/vsl-dinamica` (`modelo/servidor/servidor.mjs`).
 
-Peça as chaves ao dono e mande ele colar direto no painel da hospedagem (variáveis de ambiente). Você não deve ver nem guardar a chave secreta em arquivo do projeto.
+Peça as chaves ao dono e mande ele colar direto no painel da hospedagem (variáveis de ambiente). Você não deve ver nem guardar a chave de API em arquivo do projeto que vá para o Git.
 
 ---
 

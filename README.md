@@ -4,6 +4,14 @@ O conjunto de skills que eu uso para criar as ofertas e os sites dos meus produt
 
 Exemplo real de site com vídeo andando na rolagem: **[visioo.space](https://visioo.space)**.
 
+## 🆕 Atualizações recentes
+
+As mais novas ficam em cima. Histórico completo em [NOVIDADES.md](NOVIDADES.md).
+
+| Data | O que chegou | Onde |
+|---|---|---|
+| 08/12/2026 | **Naut na API /v1** ([docs.navenaut.com](https://docs.navenaut.com)): chave única `NAUT_API_KEY` (Bearer), cobrança por `POST /v1/charges`, cartão por token do SDK, webhook `sale.paid` com assinatura `x-naut-signature`. `naut.mjs` com comandos novos (`teste-pix`, `cobranca`, `venda`, `saldo`, `planos`, `conferir-webhook`) e o painel de traqueamento lendo o webhook novo | [passo a passo](skills/fabrica-de-ofertas/referencias/naut-via-api.md) · [naut.mjs](skills/fabrica-de-ofertas/scripts/naut.mjs) · [traqueamento](skills/dash-traqueamento/kit/servidor.mjs) |
+
 ## Como funciona
 
 Você digita `/fabrica-de-ofertas` e ela puxa as outras skills na ordem:

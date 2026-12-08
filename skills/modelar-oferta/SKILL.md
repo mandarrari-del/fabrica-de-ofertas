@@ -47,11 +47,11 @@ Sempre com seções coloridas (nunca bloco só de texto), CTA a cada 2–3 dobra
 
 ## 6. Colocar na Naut
 
-Ofereça: "Quer que eu coloque essa oferta na sua Naut pela API?". Com o sim, siga `fabrica-de-ofertas/referencias/naut-via-api.md` (documentação oficial em `fabrica-de-ofertas/referencias/naut-api-oficial.md`) e use `fabrica-de-ofertas/scripts/naut.mjs`:
-1. A pessoa cria a conta em https://navenaut.com, o produto e uma oferta por plano/bump/upsell no painel (a API não cria produto) e cola as chaves no `.env`.
-2. Você lista os ids (`produtos`), ajusta preço, formas de pagamento, parcelas e descrições de cada oferta (`ajustar-oferta`) e cria o webhook (`webhook`).
-3. Liga os botões ao link de checkout repassando as UTMs.
-4. Compra de teste no Pix antes de anunciar.
+Ofereça: "Quer que eu deixe essa oferta pronta para vender na sua Naut?". Com o sim, siga `fabrica-de-ofertas/referencias/naut-via-api.md` (documentação oficial em https://docs.navenaut.com; cópia em `fabrica-de-ofertas/referencias/naut-api-oficial.md`):
+1. A pessoa cria a conta em https://navenaut.com e, no painel, o produto e uma oferta por plano/upsell com os preços aprovados (a API /v1 não cria nem edita produto ou oferta avulsa). Copia o UUID do produto e os códigos `?offer=`.
+2. Você liga os botões ao link de checkout `https://pay.navenaut.com/<produto>?offer=<oferta>` repassando as UTMs (ou checkout dentro da página por `POST /v1/charges`, modelo na skill `/vsl-dinamica`).
+3. Se houver servidor, a pessoa cria a chave `naut_test_` e o webhook `sale.paid` no painel; você testa com `fabrica-de-ofertas/scripts/naut.mjs teste-pix`.
+4. Compra real de valor baixo antes de anunciar.
 
 ## 7. Criativos
 
